@@ -1,46 +1,32 @@
+from fastapi import FastAPI
 import redis
 import psycopg2
-import time
 
-print("Connecting to Redis...")
+app = FastAPI()
 
-r = redis.Redis(host="redis", port=6379)
+@app.get("/")
+def root():
 
-r.set("username", "Ganesh")
+    try:
+        r = redis.Redis(host="redis", port=6379)
+        redis_status = r.ping()
+    except Exception as e:
+        redis_status = str(e)
 
-print("Redis Value:", r.get("username").decode())
+    try:
+        conn = psycopg2.connect(
+            host="postgres",
+            database="devopslab",
+            user="admin",
+            password="Pass@123"
+        )
+        conn.close()
+        postgres_status = "connected"
+    except Exception as e:
+        postgres_status = str(e)
 
-print("Connecting to PostgreSQL...")
-
-conn = psycopg2.connect(
-    host="postgres",
-    database="devopslab",
-    user="admin",
-    password="Pass@123"
-)
-
-cur = conn.cursor()
-
-cur.execute("""
-CREATE TABLE IF NOT EXISTS students (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(100)
-)
-""")
-
-cur.execute("""
-INSERT INTO students(name)
-VALUES ('Ganesh')
-""")
-
-conn.commit()
-
-cur.execute("SELECT * FROM students")
-
-for row in cur.fetchall():
-    print(row)
-
-cur.close()
-conn.close()
-
-print("Application Completed Successfully")
+    return {
+        "application": "python-db-app",
+        "redis": str(redis_status),
+        "postgres": postgres_status
+    }
